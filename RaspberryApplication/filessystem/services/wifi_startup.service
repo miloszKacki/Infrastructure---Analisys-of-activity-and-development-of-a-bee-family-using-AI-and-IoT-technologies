@@ -1,0 +1,11 @@
+[Unit]
+Description=Wifi Startup
+After=network.target
+
+[Service]
+ExecStart=/boot/int_start.sh
+Type=oneshot
+User=pi
+
+[Install]
+WantedBy=multi-user.target

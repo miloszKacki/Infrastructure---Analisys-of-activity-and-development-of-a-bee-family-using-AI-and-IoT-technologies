@@ -1,0 +1,119 @@
+Ustawienie adresu serwera:
+/media/jakub/rootfs/home/pi2/Documents/connect_test/raspberry.py
+linia 24: TARGET_IP = "cameraraspberry.servepics.com"
+
+Zamina WIFI (przykład z aktualnie ustawionym na pasiece WiFi):
+boot/wpa_supplicant.conf
+"""
+ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
+update_config=1
+country=PL
+
+network={
+        ssid="psciola"
+        psk="dajdostepdosieci"
+        key_mgmt=WPA-PSK
+        priority=1
+}
+"""
+
+Adres strony z wynikami (do wpisania w dowolnej przeglądarce):
+cameraraspberry.servepics.com:8080
+
+-----------------------
+Uruchomienie lokalne serwera:
+
+W głownym katalogu projektu znajduje się plik requirements.txt - należy z użyciem jego utworzyć
+wirtualne środowisko o które również powinno znaleźć się w głównym folderze projektowym. Program był testowany7
+na wersjach pythona od 3.10 do 3.12.
+
+
+Nastepnie trzeba wejść przez terminal do foldeu ServerApplication i wpisać nastepującą komendę:
+source ../.venv/bin/activate && PYTHONPATH=$(pwd)/.. python Server.py
+
+
+Jesli wszystko przbiegnie pomyślnie (nie należy przejmować się errorami związanymi z brakiem klatki referencyjne na początku) to
+pod adresem localhost:8080 powinna zacząć być serwowana strona z wynikami.
+
+-----------------------
+
+Połączenie z Raspberry Pi przez ssh (gdy znajdujemy się w tej samej sieci lokalnej co ona):
+
+Sprawdzenie IP malinki:
+ping raspberrypi.local
+
+ssh pi@AdresIPMalinki
+
+username: pi
+pass: pi
+
+
+----------------------
+Komendy związane z Dockerem:
+
+Docker - poradnik do uruchomienia (z głównego katalodu projektu):
+sudo docker build -f server.dockerfile -t bees-server-1 .
+sudo docker run -it --rm -p 8080:8080 bees-server-1
+
+Warning! 8080:8080 two ports have to be the same - in other case the files downloading will not work proprly!
+
+If we have to connect to docker we use the port forwarding
+
+enter filesystem:
+sudo docker run -it --rm bees-server-1 /bin/bash
+
+----------------------
+Operacje na pliku związanym z serwisami - umożliwiającymi automatyczne uruchomienie programu po restarcie serwera - są one używane w obecnym momencie na serwerze
+
+
+
+----------------------
+Service file - zawartość:
+
+Description=Bees Artifact Test Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/user/Documents/bees-artifact-test/ServerApplication
+Environment=PYTHONPATH=/home/user/Documents/bees-artifact-test
+ExecStart=/home/user/Documents/bees-artifact-test/.venv/bin/python Server.py
+Restart=always
+User=root
+Group=root
+
+[Install]
+WantedBy=multi-user.target
+
+----------------------
+
+Dodanie do autostartu:
+sudo systemctl enable bees-server.service
+
+restart po wprowadzeniu zmian:
+sudo systemctl daemon-reload
+sudo systemctl restart bees-server.service
+
+Podglądanie logów:
+sudo journalctl -u bees-server.service -f
+
+
+sudo systemctl disable camera_server.service
+
+sudo systemctl stop camera_server.service
+
+sudo journalctl -u camera_server.service > camera_server.txtroot
+
+----------------------
+Operacje na adresie URL strony i udostepniane przez nią operacje:
+
+Download zipped images from specified day:
+http://cameraraspberry.servepics.com:8080/images/download?day=17&month=6&year=2025
+
+Download results from specified day:
+http://cameraraspberry.servepics.com:8080/results/download?day=17&month=6&year=2025
+
+Download current reference frame:
+http://cameraraspberry.servepics.com:8080/reference-frame/download
+
+API key for admin panel /admin : pszczola123

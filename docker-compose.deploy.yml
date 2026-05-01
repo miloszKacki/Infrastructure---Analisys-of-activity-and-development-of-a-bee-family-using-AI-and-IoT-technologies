@@ -1,0 +1,24 @@
+services:
+  server:
+    image: arivaldi/bees:latest
+    container_name: bee-python-server
+    ports:
+      - "8080:8080"
+    environment:
+      - ROOT_PASSWORD=
+    volumes:
+      - bees_193237_app_data:/app
+    restart: always
+
+  watchtower:
+    image: containrrr/watchtower
+    container_name: watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_CLEANUP=true     # Remove old images after update
+      - WATCHTOWER_POLL_INTERVAL=300  # Check every 5 minutes (optional)
+    restart: unless-stopped
+
+volumes:
+  bees_193237_app_data:

@@ -1,0 +1,15 @@
+[Unit]
+Description=Run at startup
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/pi2/Documents/connect_test/raspberry.py
+WorkingDirectory=/home/pi2/Documents/connect_test 
+Restart=always
+User=pi
+StandardOutput=journal
+StandardInput=journal
+
+[Install]
+WantedBy=multi-user.target

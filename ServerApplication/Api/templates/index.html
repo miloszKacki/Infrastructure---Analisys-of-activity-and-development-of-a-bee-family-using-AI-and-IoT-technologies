@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bees</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+    }
+
+    table {
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    td {
+      border: 1px solid black;
+      padding: 5px 20px;
+    }
+
+    /* Optional: round corners only on outer cells */
+    td:first-child {
+      border-left: 3px solid black;
+    }
+
+    td:last-child {
+      border-right: 3px solid black;
+    }
+
+    .container {
+      width: calc(100% - 200px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      margin-left: 200px;
+    }
+
+    .calendar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      overflow: auto;
+      padding-top: 20px;
+      background-color: lightgray;
+      width: 200px;
+      height: 100vh;
+      text-align: center;
+    }
+
+    #ul-body {
+      padding-bottom: 30px;
+    }
+
+    #ul-body div {
+      border: 1px solid black;
+      border-radius: 20px;
+      margin: 10px;
+      padding: 5px 10px;
+      text-align: left;
+    }
+
+    #ul-body div:hover {
+      color: white;
+      background-color: black;
+      cursor: pointer;
+    }
+
+    .slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      background: #ffe87f;
+      outline: none;
+      opacity: 0.7;
+      transition: opacity .2s;
+    }
+
+    .slider:hover {
+      opacity: 1;
+    }
+
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      background: #ffaa00;
+      cursor: pointer;
+    }
+
+    .slider::-moz-range-thumb {
+      width: 25px;
+      height: 25px;
+      background: #ffaa00;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    #visibleDatesCount {
+      width: 100px;
+      margin-top: 30px;
+      height: 30px;
+      border-radius: 50px;
+      padding: 5px 10px;
+    }
+
+    .selected-date {
+      background-color: orange;
+      color: white;
+      font-weight: bold;
+    }
+
+    .download-buttons {
+      display: none;
+      margin-top: 20px;
+      gap: 20px;
+    }
+
+    .download-buttons button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      background-color: #ffa500;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .download-buttons button:hover {
+      background-color: #ff8800;
+    }
+  </style>
+</head>
+<body>
+  <div class="calendar">
+    Select date:
+    <div id="ul-body">
+      <div>1</div>
+      <div>2</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h1>Bees Counter</h1>
+    <canvas id="beeChart" width="800" height="200"></canvas>    
+    <div id="rangeContainer" style="width: 100%; margin-top: 20px;">
+    <label>Set left and right border</label>
+    <div style="position: relative; height: 60px;"> <!-- increased height for labels -->
+        <input type="range" id="rangeStart" class="slider" min="0" max="100" value="0" step="1" style="position: absolute; width: 100%; z-index: 2; top: 15px;" />
+        <input type="range" id="rangeEnd" class="slider" min="0" max="100" value="100" step="1" style="position: absolute; width: 100%; z-index: 1; top: 40px;" />
+    </div>
+    </div>
+    <img id="beeImage" src="" alt="Click a point on the chart to view image" style="max-width: 600px; margin-top: 20px; display: none;" />
+
+    <div class="download-buttons" id="download-buttons">
+      <button id="download-images">Download zipped images</button>
+      <button id="download-results">Download results</button>
+    </div>
+  </div>
+
+  <script>
+    let allTimestamps = [];
+    let chartInstance = null;
+    let allValues = [];
+    let allDisplayLabels = [];
+    let currentSelected = { day: null, month: null, year: null };
+
+    const startSlider = document.getElementById('rangeStart');
+    const endSlider = document.getElementById('rangeEnd');
+
+    startSlider.addEventListener('input', () => {
+      const start = parseInt(startSlider.value);
+      const end = parseInt(endSlider.value);
+      if (start >= end) {
+        startSlider.value = end - 1;
+      }
+      updateChartRange();
+    });
+
+    endSlider.addEventListener('input', () => {
+      const start = parseInt(startSlider.value);
+      const end = parseInt(endSlider.value);
+      if (end <= start) {
+        endSlider.value = start + 1;
+      }
+      updateChartRange();
+    });
+
+    function updateChartRange() {
+      const start = parseInt(startSlider.value);
+      const end = parseInt(endSlider.value);
+      updateChart(start, end);
+    }
+
+    document.getElementById('download-images').addEventListener('click', () => {
+      const { day, month, year } = currentSelected;
+      window.open(`http://${window.location.hostname}:8080/images/download?day=${day}&month=${month}&year=${year}`, '_blank');
+    });
+
+    document.getElementById('download-results').addEventListener('click', () => {
+      const { day, month, year } = currentSelected;
+      window.open(`http://${window.location.hostname}:8080/results/download?day=${day}&month=${month}&year=${year}`, '_blank');
+    });
+
+    async function fetchAndRenderTable(day, month, year) {
+      try {
+        currentSelected = { day, month, year };
+        document.getElementById('download-buttons').style.display = 'flex';
+        const response = await fetch(`http://${window.location.hostname}:8080/daily?day=${day}&month=${month}&year=${year}`);
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+        
+        const records = await response.json();
+        const timestamps = Object.keys(records);
+        allTimestamps = timestamps;
+        allDisplayLabels = timestamps.map(ts => {
+          const date = ts.split('_')[1];
+          const [hour, minute, second] = date.split('-');
+          return `${hour}:${minute}:${second}`;
+        });
+        allValues = Object.values(records);
+
+        startSlider.min = 0;
+        endSlider.min = 1;
+        startSlider.max = allDisplayLabels.length - 2;
+        endSlider.max = allDisplayLabels.length - 1;
+
+        startSlider.value = 0;
+        endSlider.value = allDisplayLabels.length - 1;
+
+        updateChartRange();
+      } catch (error) {
+        console.error('Error fetching or rendering chart:', error);
+      }
+    }
+
+    async function updateChart(startIndex, endIndex) {
+      const displayLabels = allDisplayLabels.slice(startIndex, endIndex);
+      const values = allValues.slice(startIndex, endIndex);
+      const ctx = document.getElementById('beeChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: displayLabels,
+          datasets: [{
+            label: 'Bees (%)',
+            data: values,
+            borderColor: 'rgb(255, 193, 7)',
+            backgroundColor: 'rgba(255, 193, 7, 0.2)',
+            tension: 0.3,
+            fill: true,
+            pointRadius: 3,
+          }]
+        },
+        options: {
+          responsive: true,
+          onClick: function (event, elements) {
+            if (elements.length > 0) {
+              const index = elements[0].index;
+              const timestampKey = allTimestamps[startIndex + index];
+              fetchImage(timestampKey);
+            }
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              title: {
+                display: true,
+                text: '% of screen occupied by bees'
+              }
+            },
+            x: {
+              title: {
+                display: true,
+                text: 'Timestamp'
+              }
+            }
+          },
+          plugins: {
+            title: {
+              display: true,
+              text: 'Bees activity over time'
+            }
+          }
+        }
+      });
+    }
+
+    async function fetchAvailableDates() {
+      try {
+        const response = await fetch(`http://${window.location.hostname}:8080/all-dates`);
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+        const records = await response.json();
+        const ulBody = document.getElementById('ul-body');
+        ulBody.innerHTML = '';
+
+        const dateDivs = [];
+
+        for (const [_, date] of Object.entries(records)) {
+          const div = document.createElement('div');
+          div.innerText = date;
+          const [year, month, day] = date.split('-');
+
+          div.addEventListener('click', () => {
+            document.querySelectorAll('#ul-body div').forEach(el => el.classList.remove('selected-date'));
+            div.classList.add('selected-date');
+            fetchAndRenderTable(day, month, year);
+          });
+
+          ulBody.appendChild(div);
+          dateDivs.push(div);
+        }
+
+        if (dateDivs.length > 0) {
+          dateDivs[0].click();
+        }
+
+      } catch (error) {
+        console.error('Error fetching or rendering dates:', error);
+      }
+    }
+
+    function fetchImage(timestampKey) {
+      const filename = convertTimestampToFilename(timestampKey);
+      const url = `http://${window.location.hostname}:8080/images/${filename}`;
+      const imgElement = document.getElementById('beeImage');
+      imgElement.src = url;
+      imgElement.style.display = 'block';
+    }
+
+    function convertTimestampToFilename(timestampKey) {
+      const [date, time] = timestampKey.split('_');
+      const formattedDate = date.replace(/-/g, '');
+      const formattedTime = time.replace(/-/g, '');
+      return `${formattedDate}_${formattedTime}.png`;
+    }
+
+    fetchAvailableDates();
+    fetchAndRenderTable(22, 1, 2025);
+  </script>
+</body>
+</html>

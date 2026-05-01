@@ -1,0 +1,7 @@
+.idea
+.venv
+__pycache__
+RaspberryApplication/test_post/images/*
+ServerApplication/results/*
+ServerApplication/AnalyzerApplication/Data/received_images/*
+ServerApplication/AnalyzerApplication/Data/reference_frame/*

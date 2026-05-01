@@ -1,0 +1,13 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server.dockerfile
+    container_name: bee-python-server
+    ports:
+      - "8080:8080"
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - .:/app # Optional: Mount current dir (useful in development)
+    restart: unless-stopped
