@@ -13,6 +13,7 @@ TARGET_IP = "cameraraspberry.servepics.com"
 # Alternate: TARGET_IP = "178.255.46.157"
 TARGET_PORT = 8080
 TARGET_ENDPOINT = f"http://{TARGET_IP}:{TARGET_PORT}/receive-image"
+CAMERA_NAME = "PiCam1"
 
 NEXT_PHOTO_DELAY_S = 30          # Time between each capture (in seconds)
 IMAGE_CLEANUP_RATE = 4           # Cleanup every 4 images
@@ -83,7 +84,8 @@ def send_image():
             with open(latest_image_path, 'rb') as f:
                 files = {'file': f}
                 print("Sending image to:", TARGET_ENDPOINT)
-                response = requests.post(TARGET_ENDPOINT, files=files, verify=False, timeout=10)
+                #The "auth" parameter of requests.post() may prove useful in the future
+                response = requests.post(TARGET_ENDPOINT,data=CAMERA_NAME, files=files, verify=False, timeout=10)
                 print(f"Image sent ({latest_image_path}), response code: {response.status_code}")
         except Exception as e:
             print(f"Failed to send image: {e}")

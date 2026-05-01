@@ -37,6 +37,8 @@ def set(key, value):
 RASPBERRY_BASE_URL = ''
 RASPBERRY_PHOTO_ENDPOINT = '/send-image'
 IMG_UPLOAD_FOLDER = "AnalyzerApplication/Data/received_images"
+IMG_UPLOAD_FOLDER_CAMERAS = "AnalyzerApplication/Data/received_images/cameras"
+#TODO review and possibly rewrite variables above
 
 # Shared
 RESULT_DIRECTORY = 'results'

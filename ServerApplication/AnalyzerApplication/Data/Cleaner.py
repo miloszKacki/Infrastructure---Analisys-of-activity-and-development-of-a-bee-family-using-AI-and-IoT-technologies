@@ -5,6 +5,8 @@ import logging
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
+#TODO adjust cleaner to the multi cam folder structure
+
 class Cleaner(Thread):
     def __init__(self, folder_path, max_files=10_000, check_interval=60):
         """
