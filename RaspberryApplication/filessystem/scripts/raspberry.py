@@ -85,7 +85,7 @@ def send_image():
                 files = {'file': f}
                 print("Sending image to:", TARGET_ENDPOINT)
                 #The "auth" parameter of requests.post() may prove useful in the future
-                response = requests.post(TARGET_ENDPOINT,data=CAMERA_NAME, files=files, verify=False, timeout=10)
+                response = requests.post(TARGET_ENDPOINT,data={'camera_name' : CAMERA_NAME}, files=files, verify=False, timeout=10)
                 print(f"Image sent ({latest_image_path}), response code: {response.status_code}")
         except Exception as e:
             print(f"Failed to send image: {e}")
