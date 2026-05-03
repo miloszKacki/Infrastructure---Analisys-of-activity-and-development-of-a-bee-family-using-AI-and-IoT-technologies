@@ -22,6 +22,7 @@ def receive_image():
     file = request.files['file']
     save_path = os.path.join(config.IMG_UPLOAD_FOLDER, file.filename)
     file.save(save_path)
+    file.save(os.path.join(os.path.join(config.IMG_UPLOAD_FOLDER, camera_name),file.filename))
     
     print(f"Received image: {save_path}")
     return {"status": "success", "message": f"Image saved to {save_path}", "camera_name" : camera_name}

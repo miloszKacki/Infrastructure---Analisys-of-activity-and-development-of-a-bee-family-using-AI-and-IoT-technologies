@@ -53,9 +53,10 @@ class Worker:
     @staticmethod
     def __get_results_filepath(timestamp: str, cameraname: str):
         """
-        Constructs a file path for storing analysis results based on the timestamp.
+        Constructs a file path for storing analysis results based on the timestamp and photo's camera name.
         Args:
             timestamp (str): Timestamp string of the format 'YYYYMMDD_HHMMSS'.
+            cameraname (str): Name of the camera that the photo belongs to
         Returns:
             str: File path where the result should be saved.
         """
