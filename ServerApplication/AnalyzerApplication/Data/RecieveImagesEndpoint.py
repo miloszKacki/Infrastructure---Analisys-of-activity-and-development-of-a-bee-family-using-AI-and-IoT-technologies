@@ -17,8 +17,8 @@ def receive_image():
     if 'file' not in request.files:
         return {"status": "fail", "message": "No file received"}
 
-    os.makedirs(config.IMG_UPLOAD_FOLDER_CAMERAS + request.data.cameraname, exist_ok=True)
     camera_name = request.form.get('camera_name')
+    os.makedirs(os.path.join(config.IMG_UPLOAD_FOLDER, camera_name), exist_ok=True)
     file = request.files['file']
     save_path = os.path.join(config.IMG_UPLOAD_FOLDER, file.filename)
     file.save(save_path)
