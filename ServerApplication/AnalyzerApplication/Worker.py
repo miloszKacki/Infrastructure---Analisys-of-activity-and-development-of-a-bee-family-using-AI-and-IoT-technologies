@@ -1,8 +1,10 @@
 from ServerApplication import config
 from ServerApplication.AnalyzerApplication.Analyzer import Analyzer
 from ServerApplication.AnalyzerApplication.Data.PhotoRepository import PhotoRepository, MockPhotoRepository
+from ServerApplication.AnalyzerApplication.Data.CameraDirsRepository import CameraDirsRepository
 import time
 import threading
+import os
 
 
 class Worker:
@@ -18,24 +20,33 @@ class Worker:
         photo_repo = PhotoRepository()
         analyzer = Analyzer()
 
+        dirs_repo = CameraDirsRepository(config.RESULT_DIRECTORY)
+
+    
+
         while True:
-            try:
                 if interrupt_flag.is_set():
                     break
 
-                if not photo_repo.is_there_new_image():
-                    continue
+                dirs_repo.update_contents()
 
-                photo_result = photo_repo.get_image()
-                analysis_result = analyzer.analyze(photo_result.photo)
-                print(f"Analysis result: {analysis_result}")
-                
-                with open(Worker.__get_results_filepath(photo_result.timestamp), 'a') as file:
-                    file.write(f'{photo_result.timestamp}: {analysis_result}\n')
-                    # time.sleep(10)
-            except Exception as e:
-                print(f"{e}")
-                time.sleep(10)
+                for each in dirs_repo.cam_dirs:
+                    try:
+
+                        if not photo_repo.is_there_new_image():
+                            continue
+
+                        photo_result = each.photo_repo.get_image()
+                        analysis_result = each.analyzer.analyze(photo_result.photo)
+                        print(f"Analysis result for camera {each.name}: {analysis_result}")
+                        os.makedirs(config.result_directory_for_camera(each.name),exist_ok=True)
+                        with open(Worker.__get_results_filepath(photo_result.timestamp,each.name), 'a') as file:
+                            file.write(f'{photo_result.timestamp}: {analysis_result}\n')
+                        # time.sleep(10)
+                    except Exception as e:
+                        print(f"{e}")
+                        time.sleep(10)
+            
 
     @staticmethod
     def __get_results_filepath(timestamp: str,camera_name = None):
