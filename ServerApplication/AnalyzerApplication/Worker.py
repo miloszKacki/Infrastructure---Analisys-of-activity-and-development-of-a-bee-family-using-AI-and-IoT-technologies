@@ -29,7 +29,6 @@ class Worker:
                 photo_result = photo_repo.get_image()
                 analysis_result = analyzer.analyze(photo_result.photo)
                 print(f"Analysis result: {analysis_result}")
-                #TODO extract camera name here
                 
                 with open(Worker.__get_results_filepath(photo_result.timestamp), 'a') as file:
                     file.write(f'{photo_result.timestamp}: {analysis_result}\n')
@@ -39,7 +38,7 @@ class Worker:
                 time.sleep(10)
 
     @staticmethod
-    def __get_results_filepath(timestamp: str):
+    def __get_results_filepath(timestamp: str,camera_name = None):
         """
         Constructs a file path for storing analysis results based on the timestamp.
         Args:
@@ -47,18 +46,6 @@ class Worker:
         Returns:
             str: File path where the result should be saved.
         """
+        if camera_name is not None:
+            return config.result_directory_for_camera(camera_name) + '/' + timestamp[:timestamp.index('_')] + '.txt'
         return config.RESULT_DIRECTORY + '/' + timestamp[:timestamp.index('_')] + '.txt'
-
-    #TODO ensure correct cameras path
-    @staticmethod
-    def __get_results_filepath(timestamp: str, cameraname: str):
-        """
-        Constructs a file path for storing analysis results based on the timestamp and photo's camera name.
-        Args:
-            timestamp (str): Timestamp string of the format 'YYYYMMDD_HHMMSS'.
-            cameraname (str): Name of the camera that the photo belongs to
-        Returns:
-            str: File path where the result should be saved.
-        """
-        return config.RESULT_DIRECTORY + '/' + 'cameras' + '/'+ cameraname + '/' + timestamp[:timestamp.index('_')] + '.txt'
-    

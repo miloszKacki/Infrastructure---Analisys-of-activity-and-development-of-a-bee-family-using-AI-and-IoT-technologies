@@ -13,13 +13,17 @@ class Analyzer:
                  cuda=config.USE_CUDA,
                  patch_size=config.PATCH_SIZE,
                  stride=config.STRIDE,
-                 compressed_img_size=config.COMPRESSED_IMG_SIZE):
+                 compressed_img_size=config.COMPRESSED_IMG_SIZE,
+                 camera_name=None):
         """
         Initializes the Analyzer object with LPIPS model and patch parameters.
         Loads reference frame and sets up preprocessing pipeline.
         """
         # photo_repo = MockPhotoRepository()
-        self.photo_repo = PhotoRepository()
+        if camera_name is not None:
+            self.photo_repo = PhotoRepository(camera_name)
+        else:
+            self.photo_repo = PhotoRepository()
 
         self.cuda = cuda
         if self.cuda is True:

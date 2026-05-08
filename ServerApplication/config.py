@@ -37,11 +37,15 @@ def set(key, value):
 RASPBERRY_BASE_URL = ''
 RASPBERRY_PHOTO_ENDPOINT = '/send-image'
 IMG_UPLOAD_FOLDER = "AnalyzerApplication/Data/received_images"
-IMG_UPLOAD_FOLDER_CAMERAS = "AnalyzerApplication/Data/received_images/cameras"
-#TODO review and possibly rewrite variables above
+def img_upload_folder_for_camera(camera_name):
+    return os.path.join(IMG_UPLOAD_FOLDER, camera_name)
+
+
 
 # Shared
 RESULT_DIRECTORY = 'results'
+def result_directory_for_camera(camera_name):
+    return os.path.join(RESULT_DIRECTORY, camera_name)
 
 # Analyzer
 USE_CUDA = False
@@ -52,6 +56,9 @@ MOCK_REFERENCE_FRAME_PATH_12062025 = 'AnalyzerApplication/Data/mock_data/ref_clr
 MOCK_REFERENCE_FRAME_PATH = 'AnalyzerApplication/Data/mock_data/mock_reference_frame.png'
 MOCK_IMG_PATH = 'AnalyzerApplication/Data/mock_data/frame21_ciemna.jpg'
 REFERENCE_FRAME_PATH = 'AnalyzerApplication/Data/reference_frame/reference_frame.png'
+def reference_frame_path_for_camera(camera_name):
+    return f'AnalyzerApplication/Data/reference_frame/{camera_name}/reference_frame.png'
+
 WHITE_BG_PATH = 'AnalyzerApplication/Data/mock_data/white_background.jpg'
 BLACK_BG_PATH = 'AnalyzerApplication/Data/mock_data/black_background.jpg'
 NUM_OF_IMAGES_BEING_AVERAGED = 5

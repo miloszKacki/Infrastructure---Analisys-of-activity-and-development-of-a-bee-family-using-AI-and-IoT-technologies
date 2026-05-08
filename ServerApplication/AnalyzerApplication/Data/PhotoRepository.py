@@ -13,15 +13,20 @@ from PIL import Image
 
 class PhotoRepository:
     img_source_url = config.IMG_UPLOAD_FOLDER
+    reference_frame_path = config.REFERENCE_FRAME_PATH
     stored_images: list[np.ndarray] = []
 
-    def __init__(self):
+    def __init__(self,camera_name=None):
         """
         Initializes the PhotoRepository by loading the most recent images from the configured folder
         into memory as numpy arrays for reference frame averaging.
         """
+        if camera_name is not None:
+            self.img_source_url = config.img_upload_folder_for_camera(camera_name)
+            self.reference_frame_path = config.reference_frame_path_for_camera(camera_name)
+
         self.last_newest_image_path = ''
-        sorted_images_paths = sorted(glob.glob(os.path.join(config.IMG_UPLOAD_FOLDER, "*.*")),
+        sorted_images_paths = sorted(glob.glob(os.path.join(self.img_source_url, "*.*")),
                              key=os.path.getmtime,
                              reverse=True)[:config.NUM_OF_IMAGES_BEING_AVERAGED]
         for img_path in sorted_images_paths:
@@ -38,7 +43,7 @@ class PhotoRepository:
         Returns:
             bool: True if a new image is detected, False otherwise.
         """
-        newest_image_path = self.get_newest_image_path(config.IMG_UPLOAD_FOLDER)
+        newest_image_path = self.get_newest_image_path(self.img_source_url)
 
         result = (self.last_newest_image_path != newest_image_path)
 
@@ -54,7 +59,7 @@ class PhotoRepository:
         Raises:
             Exception: If no images are found in the directory.
         """
-        newest_image_path = self.get_newest_image_path(config.IMG_UPLOAD_FOLDER)
+        newest_image_path = self.get_newest_image_path(self.img_source_url)
 
         if newest_image_path:
             timestamp = self.extract_timestamp_from_filename(newest_image_path)
@@ -70,9 +75,9 @@ class PhotoRepository:
         Returns:
             PIL.Image.Image: The reference frame image.
         """
-        if os.path.exists(config.REFERENCE_FRAME_PATH):
+        if os.path.exists(self.reference_frame_path):
             try:
-                return Image.open(config.REFERENCE_FRAME_PATH).convert("RGB")
+                return Image.open(self.reference_frame_path).convert("RGB")
             except:
                 print("No reference frame!")
                 pass
@@ -100,7 +105,7 @@ class PhotoRepository:
 
         avg_array = np.mean(self.stored_images, axis=0)
         avg_image = Image.fromarray(np.uint8(avg_array))
-        avg_image.save(config.REFERENCE_FRAME_PATH)
+        avg_image.save(self.reference_frame_path)
 
     @staticmethod
     def get_newest_image_path(folder: str) -> str:
