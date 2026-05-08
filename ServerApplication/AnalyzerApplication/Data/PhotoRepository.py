@@ -62,6 +62,7 @@ class PhotoRepository:
         newest_image_path = self.get_newest_image_path(self.img_source_url)
 
         if newest_image_path:
+            print(newest_image_path)
             timestamp = self.extract_timestamp_from_filename(newest_image_path)
             image = Image.open(newest_image_path).convert("RGB")
             self.update_reference_frame(image)

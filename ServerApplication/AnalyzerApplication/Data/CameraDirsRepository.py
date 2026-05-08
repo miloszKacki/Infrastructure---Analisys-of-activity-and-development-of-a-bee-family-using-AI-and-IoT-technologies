@@ -5,10 +5,10 @@ from ServerApplication.AnalyzerApplication.Data.PhotoRepository import PhotoRepo
 
 class CameraDirsRepository:
     
-    root_folder = config.RESULT_DIRECTORY
+    root_folder = config.IMG_UPLOAD_FOLDER
     cam_dirs = [CameraDir(dirname) for dirname in filter(os.DirEntry.is_dir,os.scandir(root_folder))]
 
-    def __init__(path=None):
+    def __init__(self,path=None):
         '''
         Creates cameraDir for each camera dir in the root folder(given path)
         '''
@@ -16,7 +16,7 @@ class CameraDirsRepository:
             root_folder = path
         cam_dirs = [CameraDir(dirname) for dirname in filter(os.DirEntry.is_dir,os.scandir(root_folder))]
 
-    def update_contents():
+    def update_contents(self):
 
         '''
         Checks if any new folders appeared, If so creates CameraDir for them 
@@ -24,22 +24,19 @@ class CameraDirsRepository:
 
         #TODO check for and delete photorepos of not existing folders
 
-        newDirList = [dirname for dirname in filter(os.DirEntry.is_dir,os.scandir(root_folder))]
-        existingDirList = [directory.name for directory in cam_dirs]
+        newDirList = [dirname.name for dirname in filter(os.DirEntry.is_dir,os.scandir(self.root_folder))]
+        #print(len(newDirList))
+        #print(self.root_folder)
+        existingDirList = [directory.name for directory in self.cam_dirs]
         for each in newDirList:
             if each not in existingDirList:
-                cam_dirs.append(CameraDir(each))
+                self.cam_dirs.append(CameraDir(each))
 
-
-    
 class CameraDir:
-    
-    name
-    photoRepo
-    analyzer
 
-    def __init__(name):
+    def __init__(self,name):
+        print(name)
         self.name = name
-        self.photorepo = PhotoRepository(name)
+        self.photo_repo = PhotoRepository(camera_name=name)
         self.analyzer = Analyzer(camera_name=name)
     

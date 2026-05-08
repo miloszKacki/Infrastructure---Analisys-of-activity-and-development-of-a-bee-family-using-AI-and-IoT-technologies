@@ -1,7 +1,7 @@
 from ServerApplication import config
 from ServerApplication.AnalyzerApplication.Analyzer import Analyzer
 from ServerApplication.AnalyzerApplication.Data.PhotoRepository import PhotoRepository, MockPhotoRepository
-from ServerApplication.AnalyzerApplication.Data.CameraDirsRepository import CameraDirsRepository
+from ServerApplication.AnalyzerApplication.Data.CameraDirsRepository import CameraDirsRepository, CameraDir
 import time
 import threading
 import os
@@ -20,7 +20,7 @@ class Worker:
         photo_repo = PhotoRepository()
         analyzer = Analyzer()
 
-        dirs_repo = CameraDirsRepository(config.RESULT_DIRECTORY)
+        dirs_repo = CameraDirsRepository(config.IMG_UPLOAD_FOLDER)
 
     
 
@@ -29,9 +29,9 @@ class Worker:
                     break
 
                 dirs_repo.update_contents()
-
+                
                 for each in dirs_repo.cam_dirs:
-                    try:
+                    
 
                         if not photo_repo.is_there_new_image():
                             continue
@@ -40,12 +40,14 @@ class Worker:
                         analysis_result = each.analyzer.analyze(photo_result.photo)
                         print(f"Analysis result for camera {each.name}: {analysis_result}")
                         os.makedirs(config.result_directory_for_camera(each.name),exist_ok=True)
-                        with open(Worker.__get_results_filepath(photo_result.timestamp,each.name), 'a') as file:
-                            file.write(f'{photo_result.timestamp}: {analysis_result}\n')
-                        # time.sleep(10)
-                    except Exception as e:
-                        print(f"{e}")
-                        time.sleep(10)
+                        try:
+                            with open(Worker.__get_results_filepath(photo_result.timestamp,each.name), 'a') as file:
+                                file.write(f'{photo_result.timestamp}: {analysis_result}\n')
+                            # time.sleep(10)
+                        except Exception as e:
+                            print(f"exception in worker:{e}")
+                            time.sleep(10)
+                time.sleep(5)
             
 
     @staticmethod
