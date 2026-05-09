@@ -58,6 +58,8 @@ MOCK_IMG_PATH = 'AnalyzerApplication/Data/mock_data/frame21_ciemna.jpg'
 REFERENCE_FRAME_PATH = 'AnalyzerApplication/Data/reference_frame/reference_frame.png'
 def reference_frame_path_for_camera(camera_name):
     return f'AnalyzerApplication/Data/reference_frame/{camera_name}/reference_frame.png'
+def reference_frame_dir_for_camera(camera_name):
+    return f'AnalyzerApplication/Data/reference_frame/{camera_name}'
 
 WHITE_BG_PATH = 'AnalyzerApplication/Data/mock_data/white_background.jpg'
 BLACK_BG_PATH = 'AnalyzerApplication/Data/mock_data/black_background.jpg'

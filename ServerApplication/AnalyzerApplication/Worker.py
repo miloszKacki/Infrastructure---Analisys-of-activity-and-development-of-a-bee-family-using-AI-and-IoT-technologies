@@ -16,10 +16,6 @@ class Worker:
         The loop can be interrupted via the interrupt_flag.
         """
 
-        # photo_repo = MockPhotoRepository()
-        photo_repo = PhotoRepository()
-        analyzer = Analyzer()
-
         dirs_repo = CameraDirsRepository(config.IMG_UPLOAD_FOLDER)
 
     
@@ -31,23 +27,24 @@ class Worker:
                 dirs_repo.update_contents()
                 
                 for each in dirs_repo.cam_dirs:
-                    
 
-                        if not photo_repo.is_there_new_image():
+                    try:
+                        if not each.photo_repo.is_there_new_image():
                             continue
-
                         photo_result = each.photo_repo.get_image()
                         analysis_result = each.analyzer.analyze(photo_result.photo)
                         print(f"Analysis result for camera {each.name}: {analysis_result}")
-                        os.makedirs(config.result_directory_for_camera(each.name),exist_ok=True)
-                        try:
-                            with open(Worker.__get_results_filepath(photo_result.timestamp,each.name), 'a') as file:
-                                file.write(f'{photo_result.timestamp}: {analysis_result}\n')
-                            # time.sleep(10)
-                        except Exception as e:
-                            print(f"exception in worker:{e}")
-                            time.sleep(10)
-                time.sleep(5)
+                        
+                    
+                        with open(Worker.__get_results_filepath(photo_result.timestamp,each.name), 'a') as file:
+                            file.write(f'{photo_result.timestamp}: {analysis_result}\n')
+                        # time.sleep(10)
+                    except Exception as e:
+                        print(f"exception in worker:{e}")
+                        time.sleep(10)
+                        continue
+                time.sleep(1)   
+                
             
 
     @staticmethod

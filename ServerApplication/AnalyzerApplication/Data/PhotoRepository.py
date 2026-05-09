@@ -31,8 +31,9 @@ class PhotoRepository:
                              reverse=True)[:config.NUM_OF_IMAGES_BEING_AVERAGED]
         for img_path in sorted_images_paths:
             try:
-                img = Image.open(img_path).convert("RGB")
-                self.stored_images.append(np.array(img, dtype=np.float32))
+                with Image.open(img_path) as openedIm:
+                    img = openedIm.convert("RGB")
+                    self.stored_images.append(np.array(img, dtype=np.float32))
             except:
                 continue
         return
@@ -64,7 +65,8 @@ class PhotoRepository:
         if newest_image_path:
             print(newest_image_path)
             timestamp = self.extract_timestamp_from_filename(newest_image_path)
-            image = Image.open(newest_image_path).convert("RGB")
+            with Image.open(newest_image_path) as openedIm:
+                image = openedIm.convert("RGB")
             self.update_reference_frame(image)
             return PhotoResponse(timestamp=timestamp, photo=image)
         else:

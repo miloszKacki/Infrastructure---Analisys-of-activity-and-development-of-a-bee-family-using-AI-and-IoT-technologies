@@ -35,6 +35,8 @@ class CameraDirsRepository:
 class CameraDir:
 
     def __init__(self,name):
+        os.makedirs(config.reference_frame_dir_for_camera(name),exist_ok=True)
+        os.makedirs(config.result_directory_for_camera(name),exist_ok=True)
         print(name)
         self.name = name
         self.photo_repo = PhotoRepository(camera_name=name)
