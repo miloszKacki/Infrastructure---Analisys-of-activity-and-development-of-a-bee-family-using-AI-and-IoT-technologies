@@ -14,7 +14,7 @@ class CameraDirsRepository:
         '''
         if path is not None:
             root_folder = path
-        cam_dirs = [CameraDir(dirname) for dirname in filter(os.DirEntry.is_dir,os.scandir(root_folder))]
+        self.cam_dirs = [CameraDir(dirname) for dirname in filter(os.DirEntry.is_dir,os.scandir(root_folder))]
 
     def update_contents(self):
 
@@ -27,9 +27,9 @@ class CameraDirsRepository:
         newDirList = [dirname.name for dirname in filter(os.DirEntry.is_dir,os.scandir(self.root_folder))]
         #print(len(newDirList))
         #print(self.root_folder)
-        existingDirList = [directory.name for directory in self.cam_dirs]
+        existing_dirList = [directory.name for directory in self.cam_dirs]
         for each in newDirList:
-            if each not in existingDirList:
+            if each not in existing_dirList:
                 self.cam_dirs.append(CameraDir(each))
 
 class CameraDir:

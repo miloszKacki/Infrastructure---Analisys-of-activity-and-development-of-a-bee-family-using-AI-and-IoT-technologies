@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from ServerApplication import config
 from ServerApplication.AnalyzerApplication.Data.PhotoRepository import PhotoRepository, MockPhotoRepository
 
+#TODO cache the downloaded model
 
 class Analyzer:
     def __init__(self,

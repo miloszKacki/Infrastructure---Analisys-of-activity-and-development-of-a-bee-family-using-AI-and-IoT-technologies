@@ -19,24 +19,39 @@ def __index():
     """
     return render_template('index.html'), 200
 
+@result_view_blueprint.route('/cam-names',methods=['GET'])
+def __cam_names():
+    '''
+    Retrieves a list of all available Camera names
+
+    Returns:
+        ?JSON obj of indexes and camera names (strings)?
+    '''
+    result = [dir.name for dir in filter(os.DirEntry.is_dir,os.scandir(config.RESULT_DIRECTORY))]
+    return jsonify(result), 200
 
 @result_view_blueprint.route('/all-dates', methods=['GET'])
 def __all_dates():
     """
-    Retrieves a list of all available result dates from the result directory.
+    Retrieves a list of all available result dates from the camera's result directory.
+
+    Args:
+        selectedCamera (str) : name of camera.
 
     Returns:
         tuple: JSON list of dates (as strings) and HTTP status code 200.
     """
-    directory = os.path.join(config.RESULT_DIRECTORY)
-    print(os.path.abspath(config.RESULT_DIRECTORY))
+
+    camera_name = request.args.get('selectedCamera',type=str)
+
+    directory = os.path.join(config.result_directory_for_camera(camera_name))
+    print(os.path.abspath(config.result_directory_for_camera(camera_name)))
     files = os.listdir(directory)
     files.sort(reverse=True)
     result = []
     for file in files:
         result.append(file[:file.index('.')])
     return jsonify(result), 200
-
 
 @result_view_blueprint.route('/daily', methods=['GET'])
 def __daily():
@@ -47,6 +62,7 @@ def __daily():
         day (int): Day of the month.
         month (int): Month number.
         year (int): Full year.
+        selectedCamera (str) : name of camera.
 
     Returns:
         tuple: JSON object with result data and HTTP status code,
@@ -55,17 +71,17 @@ def __daily():
     day = request.args.get('day', default=-1, type=int)
     month = request.args.get('month', default=-1, type=int)
     year = request.args.get('year', default=-1, type=int)
+    camera_name = request.args.get('selectedCamera',type=str)
 
     if day == -1 or month == -1 or year == -1:
         return jsonify({"Error": "Day, month or year is not set"}), 400
 
     try:
-        return __get_daily_data(day, month, year)
+        return __get_daily_data(day, month, year,camera_name)
     except FileNotFoundError:
         return jsonify({"Error": "Date not found"}), 404
 
-
-def __get_daily_data(day, month, year):
+def __get_daily_data(day, month, year,camera_name):
     """
     Loads and parses result data from a file for a specific date.
 
@@ -73,6 +89,7 @@ def __get_daily_data(day, month, year):
         day (int): Day of the month.
         month (int): Month number.
         year (int): Full year.
+        selectedCamera (str) : name of camera.
 
     Returns:
         dict: Parsed key-value result data from the corresponding file.
@@ -84,7 +101,7 @@ def __get_daily_data(day, month, year):
     month_str = str(month) if month >= 10 else '0' + str(month)
     day_str = str(day) if day >= 10 else '0' + str(day)
     filepath = os.path.join(
-        config.RESULT_DIRECTORY,
+        config.result_directory_for_camera(camera_name),
         year_str + '-' + month_str + '-' + day_str + '.txt')
 
     result = {}
@@ -96,7 +113,7 @@ def __get_daily_data(day, month, year):
                 result[key.strip()] = value.strip()
     return result
 
-
+#TODO multicam
 @result_view_blueprint.route('/images', methods=['GET'])
 def __images():
     """
@@ -106,6 +123,7 @@ def __images():
         day (int): Day of the month.
         month (int): Month number.
         year (int): Full year.
+        selectedCamera (str) : name of camera.
 
     Returns:
         tuple: JSON object with list of image URLs or error message and HTTP status code.
@@ -113,12 +131,13 @@ def __images():
     day = request.args.get('day', default=-1, type=int)
     month = request.args.get('month', default=-1, type=int)
     year = request.args.get('year', default=-1, type=int)
+    camera_name = request.args.get('selectedCamera',type=str)
 
     if day == -1 or month == -1 or year == -1:
         return jsonify({"Error": "Day, month or year is not set"}), 400
 
     date_prefix = f"{year:04d}{month:02d}{day:02d}"
-    directory = config.IMG_UPLOAD_FOLDER
+    directory = config.img_upload_folder_for_camera(camera_name)
 
     if not os.path.exists(directory):
         return jsonify({"Error": "Image directory does not exist"}), 500
@@ -132,6 +151,7 @@ def __images():
 
     return jsonify({"images": image_urls}), 200
 
+#TODO multicam
 @result_view_blueprint.route('/images/<path:filename>', methods=['GET'])
 def __serve_image(filename):
     """
@@ -145,6 +165,7 @@ def __serve_image(filename):
     """
     return send_from_directory(config.IMG_UPLOAD_FOLDER, filename)
 
+#TODO multicam
 @result_view_blueprint.route('/images/download', methods=['GET'])
 def __download_images_zip():
     """
@@ -196,6 +217,7 @@ def __download_images_zip():
         mimetype='application/zip'
     )
 
+#TODO multicam
 @result_view_blueprint.route('/reference-frame/download', methods=['GET'])
 def __download_reference_frame():
     """
@@ -216,7 +238,7 @@ def __download_reference_frame():
         download_name=os.path.basename(file)
     )
 
-
+#TODO multicam
 @result_view_blueprint.route('/results/download', methods=['GET'])
 def __download_results_zip():
     """

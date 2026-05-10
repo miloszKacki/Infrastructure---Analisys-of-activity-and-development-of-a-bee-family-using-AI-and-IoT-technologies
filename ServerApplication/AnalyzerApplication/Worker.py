@@ -25,12 +25,14 @@ class Worker:
                     break
 
                 dirs_repo.update_contents()
-                
+                #print(len(dirs_repo.cam_dirs))
                 for each in dirs_repo.cam_dirs:
 
                     try:
+                        #print("photo check")
                         if not each.photo_repo.is_there_new_image():
                             continue
+                        #print("photo registered")
                         photo_result = each.photo_repo.get_image()
                         analysis_result = each.analyzer.analyze(photo_result.photo)
                         print(f"Analysis result for camera {each.name}: {analysis_result}")
