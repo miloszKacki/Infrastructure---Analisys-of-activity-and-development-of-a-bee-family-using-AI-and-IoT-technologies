@@ -113,7 +113,6 @@ def __get_daily_data(day, month, year,camera_name):
                 result[key.strip()] = value.strip()
     return result
 
-#TODO multicam
 @result_view_blueprint.route('/images', methods=['GET'])
 def __images():
     """
@@ -151,7 +150,6 @@ def __images():
 
     return jsonify({"images": image_urls}), 200
 
-#TODO multicam
 @result_view_blueprint.route('/images/<path:filename>', methods=['GET'])
 def __serve_image(filename):
     """
@@ -159,22 +157,27 @@ def __serve_image(filename):
 
     Args:
         filename (str): Name of the image file to serve.
+        selectedCamera (str) : name of camera.
 
     Returns:
         Response: Flask response with the image file.
     """
-    return send_from_directory(config.IMG_UPLOAD_FOLDER, filename)
 
-#TODO multicam
+    camera_name = request.args.get('selectedCamera',type=str)
+
+    return send_from_directory(config.img_upload_folder_for_camera(camera_name), filename)
+
+
 @result_view_blueprint.route('/images/download', methods=['GET'])
 def __download_images_zip():
     """
-    Downloads all images for a specific date as a ZIP archive.
+    Downloads all images for a specific date and camera as a ZIP archive.
 
     Query Parameters:
         day (int): Day of the month.
         month (int): Month number.
         year (int): Full year.
+        selectedCamera (str) : name of camera.
 
     Returns:
         Response: Flask response with the ZIP archive of images,
@@ -183,12 +186,13 @@ def __download_images_zip():
     day = request.args.get('day', default=-1, type=int)
     month = request.args.get('month', default=-1, type=int)
     year = request.args.get('year', default=-1, type=int)
+    camera_name = request.args.get('selectedCamera',type=str)
 
     if day == -1 or month == -1 or year == -1:
         return jsonify({"Error": "Day, month or year is not set"}), 400
 
     date_prefix = f"{year:04d}{month:02d}{day:02d}"
-    directory = config.IMG_UPLOAD_FOLDER
+    directory = config.img_upload_folder_for_camera(camera_name)
 
     if not os.path.exists(directory):
         return jsonify({"Error": "Image directory does not exist"}), 500
@@ -223,11 +227,16 @@ def __download_reference_frame():
     """
     Downloads the reference frame file as an attachment.
 
+    Args:
+        selectedCamera (str) : name of camera.
+
     Returns:
         Response: Flask response with the reference frame file,
                   or error message with HTTP status code.
     """
-    file = config.REFERENCE_FRAME_PATH
+
+    camera_name = request.args.get('selectedCamera',type=str)
+    file = config.reference_frame_dir_for_camera(camera_name)
 
     if not os.path.exists(file):
         return jsonify({"Error": "Reference frame file does not exist"}), 500
@@ -238,7 +247,6 @@ def __download_reference_frame():
         download_name=os.path.basename(file)
     )
 
-#TODO multicam
 @result_view_blueprint.route('/results/download', methods=['GET'])
 def __download_results_zip():
     """
@@ -248,6 +256,7 @@ def __download_results_zip():
         day (int): Day of the month.
         month (int): Month number.
         year (int): Full year.
+        selectedCamera (str) : name of camera.
 
     Returns:
         Response: Flask response with the ZIP archive of result files,
@@ -256,12 +265,13 @@ def __download_results_zip():
     day = request.args.get('day', default=-1, type=int)
     month = request.args.get('month', default=-1, type=int)
     year = request.args.get('year', default=-1, type=int)
+    camera_name = request.args.get('selectedCamera',type=str)
 
     if day == -1 or month == -1 or year == -1:
         return jsonify({"Error": "Day, month or year is not set"}), 400
 
     date_prefix = f"{year:04d}-{month:02d}-{day:02d}"
-    directory = config.RESULT_DIRECTORY
+    directory = config.result_directory_for_camera(camera_name)
 
     if not os.path.exists(directory):
         return jsonify({"Error": "Results directory does not exist"}), 500

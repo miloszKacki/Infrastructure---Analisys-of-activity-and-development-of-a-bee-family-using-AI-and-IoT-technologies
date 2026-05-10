@@ -246,7 +246,7 @@
                 .addEventListener("click", () => {
                     const { day, month, year } = currentSelected;
                     window.open(
-                        `http://${window.location.hostname}:8080/images/download?day=${day}&month=${month}&year=${year}`,
+                        `http://${window.location.hostname}:8080/images/download?day=${day}&month=${month}&year=${year}&selectedCamera=${currentCamera}`,
                         "_blank",
                     );
                 });
@@ -256,7 +256,7 @@
                 .addEventListener("click", () => {
                     const { day, month, year } = currentSelected;
                     window.open(
-                        `http://${window.location.hostname}:8080/results/download?day=${day}&month=${month}&year=${year}`,
+                        `http://${window.location.hostname}:8080/results/download?day=${day}&month=${month}&year=${year}&selectedCamera=${currentCamera}`,
                         "_blank",
                     );
                 });
