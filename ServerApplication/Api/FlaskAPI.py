@@ -44,12 +44,17 @@ def __all_dates():
 
     camera_name = request.args.get('selectedCamera',type=str)
 
-    directory = os.path.join(config.result_directory_for_camera(camera_name))
+    if camera_name == "default":
+        directory = os.path.join(config.RESULT_DIRECTORY)
+    else:
+        directory = os.path.join(config.result_directory_for_camera(camera_name))
+
     print(os.path.abspath(config.result_directory_for_camera(camera_name)))
     files = os.listdir(directory)
     files.sort(reverse=True)
     result = []
     for file in files:
+        print("file"+ file)
         result.append(file[:file.index('.')])
     return jsonify(result), 200
 
@@ -221,7 +226,6 @@ def __download_images_zip():
         mimetype='application/zip'
     )
 
-#TODO multicam
 @result_view_blueprint.route('/reference-frame/download', methods=['GET'])
 def __download_reference_frame():
     """

@@ -206,7 +206,7 @@
             let allValues = [];
             let allDisplayLabels = [];
             let currentSelected = { day: null, month: null, year: null };
-            let currentCamera = "";
+            let currentCamera = "default";
 
             const startSlider = document.getElementById("rangeStart");
             const endSlider = document.getElementById("rangeEnd");
@@ -232,7 +232,7 @@
 
             selectCamera.addEventListener("input", () => {
                 currentCamera = selectCamera.value;
-                console.log(selectCamera.value);
+                fetchAvailableDates();
             });
 
             function updateChartRange() {
@@ -374,6 +374,12 @@
                     const ulBody = document.getElementById("ul-body");
                     ulBody.innerHTML = "";
 
+                    [
+                        currentSelected.day,
+                        currentSelected.month,
+                        currentSelected.year,
+                    ] = Object.entries(records)[0][1].split("-");
+
                     const dateDivs = [];
 
                     for (const [_, date] of Object.entries(records)) {
@@ -413,6 +419,7 @@
                 const selectCamera = document.getElementById("selectCamera");
                 for (let i = 0; i < camNameList.length; i++) {
                     let option = document.createElement("option");
+                    if (i == 0) currentCamera = camNameList[i];
                     option.value = camNameList[i];
                     option.text = camNameList[i];
                     selectCamera.add(option);
@@ -434,9 +441,17 @@
                 return `${formattedDate}_${formattedTime}.png`;
             }
 
-            fetchAndRenderCameraNames();
-            fetchAvailableDates();
-            fetchAndRenderTable(22, 1, 2025);
+            async function initialLoad() {
+                await fetchAndRenderCameraNames();
+                await fetchAvailableDates();
+                fetchAndRenderTable(
+                    currentSelected.day,
+                    currentSelected.month,
+                    currentSelected.year,
+                );
+            }
+
+            initialLoad();
         </script>
         <!--<script src="script.js"></script>-->
     </body>
