@@ -17,9 +17,9 @@ CAMERA_NAME = config.CAMERA_NAME
 TARGET_ENDPOINT = f"http://{TARGET_IP}:{TARGET_PORT}/receive-image"
 
 
-NEXT_PHOTO_DELAY_S = 30          # Time between each capture (in seconds)
-IMAGE_CLEANUP_RATE = 4           # Cleanup every 4 images
-MAX_IMAGE_COUNT = 1000           # Max number of images to keep
+NEXT_PHOTO_DELAY_S = config.NEXT_PHOTO_DELAY_S
+IMAGE_CLEANUP_RATE = config.IMAGE_CLEANUP_RATE           
+MAX_IMAGE_COUNT = config.MAX_IMAGE_COUNT           
 
 # Initialize camera
 camera = Picamera2()
