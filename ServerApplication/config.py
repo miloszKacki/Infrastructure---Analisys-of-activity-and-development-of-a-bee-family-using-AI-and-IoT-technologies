@@ -65,6 +65,6 @@ WHITE_BG_PATH = 'AnalyzerApplication/Data/mock_data/white_background.jpg'
 BLACK_BG_PATH = 'AnalyzerApplication/Data/mock_data/black_background.jpg'
 NUM_OF_IMAGES_BEING_AVERAGED = 5
 MAX_VALUE = 30586.145778248523
-MAX_FILES = 65_000
+MAX_FILES = 16_000
 MAX_FILES_CHECK_INTERVAL = 60
 AUTHORIZED_KEY = 'pszczola123'

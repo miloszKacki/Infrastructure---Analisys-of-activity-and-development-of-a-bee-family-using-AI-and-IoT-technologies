@@ -16,18 +16,18 @@ class Cleaner(Thread):
         :param check_interval: Interval between deleting files.
         """
         super().__init__()
-        self.folder_path = folder_path
+        self.cams_folder_path = folder_path
         self.max_files = max_files
         self.check_interval = check_interval
         self.running = False
 
-    def clean_folder(self):
+    def clean_folder(self,folder_path):
         """Keeps only the most recent self.max_files files in the folder."""
         try:
             files = [
-                os.path.join(self.folder_path, filename)
-                for filename in os.listdir(self.folder_path)
-                if os.path.isfile(os.path.join(self.folder_path, filename))
+                os.path.join(folder_path, filename)
+                for filename in os.listdir(folder_path)
+                if os.path.isfile(os.path.join(folder_path, filename))
             ]
 
             # Sort files by modification time (oldest first)
@@ -48,13 +48,20 @@ class Cleaner(Thread):
                         logging.error(f"Unexpected error while deleting file {file_path}: {e}")
         except Exception as e:
             logging.error(f"Unexpected error in clean_folder: {e}")
+    
+    def clean_all_folders(self):
+        
+        camDirPaths = [dirname.path for dirname in filter(os.DirEntry.is_dir,os.scandir(self.cams_folder_path))]
+        for each in camDirPaths:
+            self.clean_folder(each)
+
 
     def run(self):
         """Main method."""
         self.running = True
         while self.running:
             try:
-                self.clean_folder()
+                self.clean_all_folders()
             except Exception as e:
                 logging.error(f"Unexpected error in run loop: {e}")
             time.sleep(self.check_interval)

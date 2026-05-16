@@ -3,17 +3,19 @@ import os
 import time
 import requests
 import re
+import config
 from picamera2 import Picamera2
 
 # Configuration
 IMAGE_FOLDER = "captured_images"
 os.makedirs(IMAGE_FOLDER, exist_ok=True)
 
-TARGET_IP = "cameraraspberry.servepics.com"
+TARGET_IP = config.TARGET_IP
 # Alternate: TARGET_IP = "178.255.46.157"
-TARGET_PORT = 8080
+TARGET_PORT = config.TARGET_PORT
+CAMERA_NAME = config.CAMERA_NAME
 TARGET_ENDPOINT = f"http://{TARGET_IP}:{TARGET_PORT}/receive-image"
-CAMERA_NAME = "PiCam1"
+
 
 NEXT_PHOTO_DELAY_S = 30          # Time between each capture (in seconds)
 IMAGE_CLEANUP_RATE = 4           # Cleanup every 4 images
