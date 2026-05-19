@@ -5,13 +5,11 @@ import logging
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-#TODO adjust cleaner to the multi cam folder structure
-
 class Cleaner(Thread):
     def __init__(self, folder_path, max_files=10_000, check_interval=60):
         """
         Initialization of Cleaner.
-        :param folder_path: Path to the cleaned directory.
+        :param folder_path: Path to the cleaned directory. - Directory with camera directories
         :param max_age_seconds: Files exceeding this value in their age are being deleted.
         :param check_interval: Interval between deleting files.
         """
@@ -50,7 +48,7 @@ class Cleaner(Thread):
             logging.error(f"Unexpected error in clean_folder: {e}")
     
     def clean_all_folders(self):
-        
+        """Scans through all directories in root directory and clears all Folders in the dir."""
         camDirPaths = [dirname.path for dirname in filter(os.DirEntry.is_dir,os.scandir(self.cams_folder_path))]
         for each in camDirPaths:
             self.clean_folder(each)

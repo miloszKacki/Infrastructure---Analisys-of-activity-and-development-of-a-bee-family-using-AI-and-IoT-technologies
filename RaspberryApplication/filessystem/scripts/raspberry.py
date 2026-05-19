@@ -7,7 +7,7 @@ import config
 from picamera2 import Picamera2
 
 # Configuration
-IMAGE_FOLDER = "captured_images"
+IMAGE_FOLDER = config.IMAGE_FOLDER
 os.makedirs(IMAGE_FOLDER, exist_ok=True)
 
 TARGET_IP = config.TARGET_IP

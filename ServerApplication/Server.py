@@ -1,6 +1,7 @@
 import threading
 
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from ServerApplication import config
 from ServerApplication.AnalyzerApplication.Data.Cleaner import Cleaner
@@ -36,6 +37,7 @@ app = Flask(__name__)
 app.register_blueprint(receive_images_blueprint)
 app.register_blueprint(result_view_blueprint)
 app.run(debug=True, use_reloader=False, host='0.0.0.0', port=8080)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 # run command line exit
 cmd = ''

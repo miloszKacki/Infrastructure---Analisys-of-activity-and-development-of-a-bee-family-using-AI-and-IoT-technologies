@@ -11,5 +11,6 @@ COPY ServerApplication/ /app/ServerApplication/
 WORKDIR /app/ServerApplication
 
 ENV PYTHONPATH="/app"
+ENV LABEL_OUTSIDE_LINK="https://kask/PiSeeBee"
 
 CMD ["python", "Server.py"]
