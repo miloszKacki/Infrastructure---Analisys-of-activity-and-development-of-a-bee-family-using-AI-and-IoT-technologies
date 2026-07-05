@@ -11,6 +11,6 @@ COPY ServerApplication/ /app/ServerApplication/
 WORKDIR /app/ServerApplication
 
 ENV PYTHONPATH="/app"
-ENV LABEL_OUTSIDE_LINK="https://kask/PiSeeBee"
+ENV LABEL_OUTSIDE_LINK="https://kask.eti.pg.edu.pl/pi-see-bee-server/"
 
-CMD ["python", "Server.py"]
+CMD python Server.py > ./logs/ServerOutput.txt

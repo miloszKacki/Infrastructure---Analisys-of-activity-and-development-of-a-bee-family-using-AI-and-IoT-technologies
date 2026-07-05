@@ -1,7 +1,12 @@
 import threading
+import sys
+import logging
 
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
+
+
+logging.basicConfig(filename="logs/ServerLogs.log",)
 
 from ServerApplication import config
 from ServerApplication.AnalyzerApplication.Data.Cleaner import Cleaner

@@ -201,6 +201,12 @@
         </div>
 
         <script>
+            let urlHost = `${window.location.hostname}`;
+            let urlPort = "";
+            if (window.location.port.length > 0)
+                urlPort = `:${window.location.port}`;
+            let urlPrefix = `http://` + urlHost + urlPort;
+
             let allTimestamps = [];
             let chartInstance = null;
             let allValues = [];
@@ -246,7 +252,8 @@
                 .addEventListener("click", () => {
                     const { day, month, year } = currentSelected;
                     window.open(
-                        `http://${window.location.hostname}:8080/images/download?day=${day}&month=${month}&year=${year}&selectedCamera=${currentCamera}`,
+                        urlPrefix +
+                            `/images/download?day=${day}&month=${month}&year=${year}&selectedCamera=${currentCamera}`,
                         "_blank",
                     );
                 });
@@ -256,7 +263,8 @@
                 .addEventListener("click", () => {
                     const { day, month, year } = currentSelected;
                     window.open(
-                        `http://${window.location.hostname}:8080/results/download?day=${day}&month=${month}&year=${year}&selectedCamera=${currentCamera}`,
+                        urlPrefix +
+                            `/results/download?day=${day}&month=${month}&year=${year}&selectedCamera=${currentCamera}`,
                         "_blank",
                     );
                 });
@@ -267,7 +275,8 @@
                     document.getElementById("download-buttons").style.display =
                         "flex";
                     const response = await fetch(
-                        `http://${window.location.hostname}:8080/daily?day=${day}&month=${month}&year=${year}&selectedCamera=${currentCamera}`,
+                        urlPrefix +
+                            `/daily?day=${day}&month=${month}&year=${year}&selectedCamera=${currentCamera}`,
                     );
                     if (!response.ok)
                         throw new Error(
@@ -364,7 +373,8 @@
             async function fetchAvailableDates() {
                 try {
                     const response = await fetch(
-                        `http://${window.location.hostname}:8080/all-dates?selectedCamera=${currentCamera}`,
+                        urlPrefix +
+                            `/all-dates?selectedCamera=${currentCamera}`,
                     );
                     if (!response.ok)
                         throw new Error(
@@ -410,9 +420,7 @@
             }
 
             async function fetchAndRenderCameraNames() {
-                const response = await fetch(
-                    `http://${window.location.hostname}:8080/cam-names`,
-                );
+                const response = await fetch(urlPrefix + `/cam-names`);
                 if (!response.ok)
                     throw new Error(`HTTP error! Status: ${response.status}`);
                 const camNameList = await response.json();
@@ -428,7 +436,9 @@
 
             function fetchImage(timestampKey) {
                 const filename = convertTimestampToFilename(timestampKey);
-                const url = `http://${window.location.hostname}:8080/images/${filename}&selectedCamera=${currentCamera}`;
+                const url =
+                    urlPrefix +
+                    `/images/${filename}&selectedCamera=${currentCamera}`;
                 const imgElement = document.getElementById("beeImage");
                 imgElement.src = url;
                 imgElement.style.display = "block";
