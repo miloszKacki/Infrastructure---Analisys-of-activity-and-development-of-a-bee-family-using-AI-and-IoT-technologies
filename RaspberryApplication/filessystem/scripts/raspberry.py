@@ -14,7 +14,7 @@ TARGET_IP = config.TARGET_IP
 # Alternate: TARGET_IP = "178.255.46.157"
 TARGET_PORT = config.TARGET_PORT
 CAMERA_NAME = config.CAMERA_NAME
-TARGET_ENDPOINT = f"http://{TARGET_IP}:{TARGET_PORT}/receive-image"
+TARGET_ENDPOINT = "https://"+TARGET_IP+TARGET_PORT+"/receive-image"
 
 
 NEXT_PHOTO_DELAY_S = config.NEXT_PHOTO_DELAY_S
@@ -87,7 +87,7 @@ def send_image():
                 files = {'file': f}
                 print("Sending image to:", TARGET_ENDPOINT)
                 #The "auth" parameter of requests.post() may prove useful in the future
-                response = requests.post(TARGET_ENDPOINT,data={'camera_name' : CAMERA_NAME}, files=files, verify=False, timeout=10)
+                response = requests.post(TARGET_ENDPOINT,data={'camera_name' : CAMERA_NAME}, files=files, timeout=10)
                 print(f"Image sent ({latest_image_path}), response code: {response.status_code}")
         except Exception as e:
             print(f"Failed to send image: {e}")
