@@ -40,7 +40,8 @@ IMG_UPLOAD_FOLDER = "AnalyzerApplication/Data/received_images"
 def img_upload_folder_for_camera(camera_name):
     return os.path.join(IMG_UPLOAD_FOLDER, camera_name)
 
-
+# Camera management
+CAM_SETTINGS_FOLDER = 'CamsData/cam_settings'
 
 # Shared
 RESULT_DIRECTORY = 'results'

@@ -25,10 +25,47 @@ def __cam_names():
     Retrieves a list of all available Camera names
 
     Returns:
-        ?JSON obj of indexes and camera names (strings)?
+        JSON obj of indexes and camera names (strings)
     '''
     result = [dir.name for dir in filter(os.DirEntry.is_dir,os.scandir(config.RESULT_DIRECTORY))]
     return jsonify(result), 200
+
+
+@result_view_blueprint.route('/cam-settings',methods=['GET'])
+def __cam_settings():
+    '''
+        Retrieves a settings for a specific camera
+    
+        Returns:
+            JSON obj of camera-settings
+        If not present returns 201
+    '''
+    camName = request.args.get('camera_name',type=str)
+    expectedFileName = f"{camName}Settings.json"
+
+    filteringFunc = lambda a : a.name == expectedFileName
+    matchingFilePaths = [file.path for file in filter(filteringFunc,os.scandir(config.CAM_SETTINGS_FOLDER))]
+
+    if(len(matchingFilePaths) > 0):
+        with open(os.path.abspath(matchingFilePaths[0]),"r") as f:
+            foundSettings = json.loads(f.read())
+        return jsonify(foundSettings),200
+    else:
+        #return '',204
+        return jsonify({"status":"No settings file for this cam"}),204
+
+@result_view_blueprint.route('/send-cam-settings',methods=['POST'])
+def __send_cam_settings():
+    '''
+    Saves/overrides(!) camera settings file
+    '''
+    jsonData = request.get_json()
+
+    camName = jsonData["camera_name"]
+    with open(f'{config.CAM_SETTINGS_FOLDER}/{camName}Settings.json',"w") as f: #ŚCIERZKA
+        f.write(json.dumps(jsonData))
+    return jsonify({"status": "success"}), 200
+
 
 @result_view_blueprint.route('/all-dates', methods=['GET'])
 def __all_dates():
@@ -303,8 +340,6 @@ def __download_results_zip():
         as_attachment=True,
         mimetype='application/zip'
     )
-
-
 
 CONFIG_JSON_PATH = os.path.join(os.path.dirname(__file__), 'admin_config.json')
 

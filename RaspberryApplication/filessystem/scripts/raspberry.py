@@ -19,11 +19,12 @@ TARGET_ENDPOINT = "https://"+TARGET_IP+TARGET_PORT+"/receive-image"
 
 NEXT_PHOTO_DELAY_S = config.NEXT_PHOTO_DELAY_S
 IMAGE_CLEANUP_RATE = config.IMAGE_CLEANUP_RATE           
-MAX_IMAGE_COUNT = config.MAX_IMAGE_COUNT           
+MAX_IMAGE_COUNT = config.MAX_IMAGE_COUNT    
+IMAGE_RESOLUTION = config.IMAGE_RESOLUTION
 
 # Initialize camera
 camera = Picamera2()
-camera_config = camera.create_still_configuration(main={"size": (640, 360)})
+camera_config = camera.create_still_configuration(main={"size": IMAGE_RESOLUTION})
 camera.configure(camera_config)
 camera.start()
 
