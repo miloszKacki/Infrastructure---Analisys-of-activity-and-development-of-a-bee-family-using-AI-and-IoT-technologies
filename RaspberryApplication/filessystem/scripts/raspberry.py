@@ -3,24 +3,74 @@ import os
 import time
 import requests
 import re
-import config
+import cameraSettings
 from picamera2 import Picamera2
 
 # Configuration
-IMAGE_FOLDER = config.IMAGE_FOLDER
+
+print("Loading settings.")
+settings = cameraSettings.getSettings()
+API_KEY = cameraSettings.getApiKey()
+print(f"Loaded settings:\n{settings}")
+
+
+def synchronizeSettings(settings):
+    """
+    Synchronizes local settings with the server before camera initialization.
+    Returns True when the local process should be restarted with new settings.
+    """
+    settings_url = (
+        f"{settings['target_ip']}/camera-settings"
+        f"?camera_name={settings['camera_name']}"
+    )
+    try:
+        response = requests.get(
+            settings_url,
+            headers={"X-API-Key": API_KEY},
+            timeout=10,
+        )
+        if response.status_code == 200:
+            server_settings = response.json()
+            if settings == server_settings:
+                return False
+
+            cameraSettings.createSettingsFile(server_settings)
+            print("Downloaded new settings. Restarting camera service.")
+            return True
+
+        if response.status_code == 204:
+            response = requests.post(
+                f"{settings['target_ip']}/camera-settings",
+                json=settings,
+                headers={"X-API-Key": API_KEY},
+                timeout=10,
+            )
+            response.raise_for_status()
+            print("No server settings found. Uploaded local settings.")
+            return False
+
+        response.raise_for_status()
+    except (requests.RequestException, ValueError, OSError) as error:
+        print(f"Could not synchronize settings: {error}")
+
+    return False
+
+
+if synchronizeSettings(settings):
+    raise SystemExit(0)
+
+IMAGE_FOLDER = settings["image_folder"]
 os.makedirs(IMAGE_FOLDER, exist_ok=True)
 
-TARGET_IP = config.TARGET_IP
-# Alternate: TARGET_IP = "178.255.46.157"
-TARGET_PORT = config.TARGET_PORT
-CAMERA_NAME = config.CAMERA_NAME
-TARGET_ENDPOINT = "https://"+TARGET_IP+TARGET_PORT+"/receive-image"
+TARGET_IP = settings["target_ip"]
+CAMERA_NAME = settings["camera_name"]
+TARGET_ENDPOINT = TARGET_IP+"/receive-image"
 
 
-NEXT_PHOTO_DELAY_S = config.NEXT_PHOTO_DELAY_S
-IMAGE_CLEANUP_RATE = config.IMAGE_CLEANUP_RATE           
-MAX_IMAGE_COUNT = config.MAX_IMAGE_COUNT    
-IMAGE_RESOLUTION = config.IMAGE_RESOLUTION
+NEXT_PHOTO_DELAY_S = settings["next_photo_delay"]
+IMAGE_CLEANUP_RATE = settings["image_cleanup_rate"]
+MAX_IMAGE_COUNT = settings["max_image_count"]
+IMAGE_RESOLUTION = settings["image_resolution"]
 
 # Initialize camera
 camera = Picamera2()
@@ -88,7 +138,13 @@ def send_image():
                 files = {'file': f}
                 print("Sending image to:", TARGET_ENDPOINT)
                 #The "auth" parameter of requests.post() may prove useful in the future
-                response = requests.post(TARGET_ENDPOINT,data={'camera_name' : CAMERA_NAME}, files=files, timeout=10)
+                response = requests.post(
+                    TARGET_ENDPOINT,
+                    data={'camera_name': CAMERA_NAME},
+                    files=files,
+                    headers={"X-API-Key": API_KEY},
+                    timeout=10,
+                )
                 print(f"Image sent ({latest_image_path}), response code: {response.status_code}")
         except Exception as e:
             print(f"Failed to send image: {e}")
@@ -109,6 +165,9 @@ while True:
         image_cleanup_counter = 0
     else:
         image_cleanup_counter += 1
+
+    if synchronizeSettings(settings):
+        raise SystemExit(0)
 
     print(f"Waiting {NEXT_PHOTO_DELAY_S} seconds for next capture...")
     time.sleep(NEXT_PHOTO_DELAY_S)

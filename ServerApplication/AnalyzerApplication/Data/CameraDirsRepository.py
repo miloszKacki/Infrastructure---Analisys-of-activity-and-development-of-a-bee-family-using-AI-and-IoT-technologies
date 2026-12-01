@@ -4,17 +4,16 @@ from ServerApplication.AnalyzerApplication.Analyzer import Analyzer
 from ServerApplication.AnalyzerApplication.Data.PhotoRepository import PhotoRepository, MockPhotoRepository
 
 class CameraDirsRepository:
-    
-    root_folder = config.IMG_UPLOAD_FOLDER
-    cam_dirs = [CameraDir(dirname) for dirname in filter(os.DirEntry.is_dir,os.scandir(root_folder))]
 
     def __init__(self,path=None):
         '''
         Creates cameraDir for each camera dir in the root folder(given path)
         '''
-        if path is not None:
-            root_folder = path
-        self.cam_dirs = [CameraDir(dirname) for dirname in filter(os.DirEntry.is_dir,os.scandir(root_folder))]
+        self.root_folder = path if path is not None else config.IMG_UPLOAD_FOLDER
+        self.cam_dirs = [
+            CameraDir(dirname.name)
+            for dirname in filter(os.DirEntry.is_dir, os.scandir(self.root_folder))
+        ]
 
     def update_contents(self):
 
@@ -24,7 +23,10 @@ class CameraDirsRepository:
 
         #TODO check for and delete photorepos of not existing folders
 
-        newDirList = [dirname.name for dirname in filter(os.DirEntry.is_dir,os.scandir(self.root_folder))]
+        newDirList = [
+            dirname.name
+            for dirname in filter(os.DirEntry.is_dir, os.scandir(self.root_folder))
+        ]
         #print(len(newDirList))
         #print(self.root_folder)
         existing_dirList = [directory.name for directory in self.cam_dirs]

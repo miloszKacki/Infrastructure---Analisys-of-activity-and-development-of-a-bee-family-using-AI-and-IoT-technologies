@@ -1,6 +1,7 @@
 import threading
 import sys
 import logging
+import os
 
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -13,6 +14,7 @@ from ServerApplication.AnalyzerApplication.Data.Cleaner import Cleaner
 from ServerApplication.AnalyzerApplication.Worker import Worker
 from AnalyzerApplication.Data.RecieveImagesEndpoint import receive_images_blueprint
 from ServerApplication.Api.FlaskAPI import result_view_blueprint
+from ServerApplication.Api.auth import bootstrap_admin
 
 """
 Main entry point for the server application. Starts background threads and Flask API.
@@ -39,10 +41,16 @@ if __name__ == '__main__':
 
 # register web app
 app = Flask(__name__)
+app.secret_key = os.environ.get("BEE_SECRET_KEY", os.urandom(32))
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+bootstrap_admin()
 app.register_blueprint(receive_images_blueprint)
 app.register_blueprint(result_view_blueprint)
-app.run(debug=True, use_reloader=False, host='0.0.0.0', port=8080)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+app.run(debug=False, use_reloader=False, host='0.0.0.0', port=8080)
 
 # run command line exit
 cmd = ''

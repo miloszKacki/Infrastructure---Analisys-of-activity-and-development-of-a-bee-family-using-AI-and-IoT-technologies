@@ -3,11 +3,63 @@ import zipfile
 import io
 import json
 
-from flask import jsonify, request, render_template, Blueprint,send_from_directory,send_file
+from flask import (
+    Blueprint,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    send_from_directory,
+    session,
+    url_for,
+)
 
 from ServerApplication import config
+from ServerApplication.Api.camera_auth import camera_api_key_required
+from ServerApplication.Api.auth import authenticate, create_user, username_exists
 
-result_view_blueprint = Blueprint('result_view_blueprint', __name__, template_folder='templates')
+SETTINGS_FORMAT_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)),
+    'CamsData',
+    'settingsFormat.json',
+)
+
+result_view_blueprint = Blueprint(
+    'result_view_blueprint',
+    __name__,
+    template_folder='templates',
+    static_folder='static',
+    static_url_path='/result-static',
+)
+
+def __valid_camera_name(camera_name):
+    return (
+        isinstance(camera_name, str)
+        and bool(camera_name.strip())
+        and camera_name not in {'.', '..'}
+        and os.path.basename(camera_name) == camera_name
+        and '/' not in camera_name
+        and '\\' not in camera_name
+    )
+
+def __login_required(view):
+    def wrapped_view(*args, **kwargs):
+        if "username" not in session:
+            return redirect("login")
+        return view(*args, **kwargs)
+
+    wrapped_view.__name__ = view.__name__
+    return wrapped_view
+
+def __admin_required(view):
+    def wrapped_view(*args, **kwargs):
+        if not session.get("is_admin"):
+            return redirect("login")
+        return view(*args, **kwargs)
+
+    wrapped_view.__name__ = view.__name__
+    return wrapped_view
 
 @result_view_blueprint.route('/', methods=['GET'])
 def __index():
@@ -19,6 +71,64 @@ def __index():
     """
     return render_template('index.html'), 200
 
+@result_view_blueprint.route('/settings', methods=['GET'])
+@__login_required
+def __settings_page():
+    return render_template('settings.html'), 200
+
+@result_view_blueprint.route('/settings-format', methods=['GET'])
+@__login_required
+def __settings_format():
+    with open(SETTINGS_FORMAT_PATH, "r", encoding="utf-8") as settings_file:
+        settings_format = json.load(settings_file)
+    if not isinstance(settings_format, dict) or "camera_name" not in settings_format:
+        return jsonify({"status": "Settings format must be an object with a camera_name field"}), 500
+
+    response = jsonify(settings_format)
+    response.headers["Cache-Control"] = "no-store"
+    return response, 200
+
+@result_view_blueprint.route('/login', methods=['GET', 'POST'])
+def __login():
+    error = None
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        user = authenticate(username, password)
+        if user is None:
+            error = "Invalid username or password."
+        else:
+            session.clear()
+            session["username"] = user["username"]
+            session["is_admin"] = user["is_admin"]
+            return redirect("settings")
+    return render_template("login.html", error=error), 200
+
+@result_view_blueprint.route('/logout', methods=['POST'])
+def __logout():
+    session.clear()
+    return redirect("./")
+
+@result_view_blueprint.route('/register', methods=['GET', 'POST'])
+@__admin_required
+def __register():
+    error = None
+    success = None
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        confirmation = request.form.get("confirmation", "")
+        if not username or not password:
+            error = "Username and password are required."
+        elif password != confirmation:
+            error = "Passwords do not match."
+        elif username_exists(username):
+            error = "That username already exists."
+        else:
+            create_user(username, password)
+            success = f"Account created for {username}."
+    return render_template("register.html", error=error, success=success), 200
+
 @result_view_blueprint.route('/cam-names',methods=['GET'])
 def __cam_names():
     '''
@@ -27,12 +137,49 @@ def __cam_names():
     Returns:
         JSON obj of indexes and camera names (strings)
     '''
+    if not os.path.isdir(config.RESULT_DIRECTORY):
+        return jsonify([]), 204
+
     result = [dir.name for dir in filter(os.DirEntry.is_dir,os.scandir(config.RESULT_DIRECTORY))]
     return jsonify(result), 200
 
 
+def __matches_settings_format(value, format_value):
+    if format_value is None:
+        return isinstance(value, str)
+    if isinstance(format_value, dict):
+        return (
+            isinstance(value, dict)
+            and value.keys() == format_value.keys()
+            and all(
+                __matches_settings_format(value[key], format_value[key])
+                for key in format_value
+            )
+        )
+    if isinstance(format_value, list):
+        return (
+            isinstance(value, list)
+            and len(value) == len(format_value)
+            and all(
+                __matches_settings_format(item, format_item)
+                for item, format_item in zip(value, format_value)
+            )
+        )
+    if isinstance(format_value, bool):
+        return isinstance(value, bool)
+    if isinstance(format_value, int):
+        return isinstance(value, int) and not isinstance(value, bool)
+    if isinstance(format_value, float):
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, type(format_value))
+
 @result_view_blueprint.route('/cam-settings',methods=['GET'])
+@__login_required
 def __cam_settings():
+    return __read_camera_settings()
+
+
+def __read_camera_settings():
     '''
         Retrieves a settings for a specific camera
     
@@ -40,31 +187,66 @@ def __cam_settings():
             JSON obj of camera-settings
         If not present returns 201
     '''
-    camName = request.args.get('camera_name',type=str)
-    expectedFileName = f"{camName}Settings.json"
+    camName = request.args.get('camera_name', type=str)
+    if not __valid_camera_name(camName):
+        return jsonify({"status": "Invalid camera_name"}), 400
 
-    filteringFunc = lambda a : a.name == expectedFileName
-    matchingFilePaths = [file.path for file in filter(filteringFunc,os.scandir(config.CAM_SETTINGS_FOLDER))]
-
-    if(len(matchingFilePaths) > 0):
-        with open(os.path.abspath(matchingFilePaths[0]),"r") as f:
-            foundSettings = json.loads(f.read())
+    settings_path = os.path.join(
+        config.CAM_SETTINGS_FOLDER,
+        f"{camName}Settings.json",
+    )
+    if os.path.isfile(settings_path):
+        with open(settings_path, "r", encoding="utf-8") as settings_file:
+            foundSettings = json.load(settings_file)
         return jsonify(foundSettings),200
     else:
-        #return '',204
-        return jsonify({"status":"No settings file for this cam"}),204
+        return '', 204
+
+@result_view_blueprint.route('/camera-settings', methods=['GET'])
+@camera_api_key_required
+def __camera_settings():
+    return __read_camera_settings()
 
 @result_view_blueprint.route('/send-cam-settings',methods=['POST'])
+@__login_required
 def __send_cam_settings():
+    return __write_camera_settings()
+
+
+def __write_camera_settings():
     '''
     Saves/overrides(!) camera settings file
     '''
-    jsonData = request.get_json()
+    if not request.is_json:
+        return jsonify({"status": "Request body must be JSON"}), 400
 
-    camName = jsonData["camera_name"]
-    with open(f'{config.CAM_SETTINGS_FOLDER}/{camName}Settings.json',"w") as f: #ŚCIERZKA
-        f.write(json.dumps(jsonData))
+    jsonData = request.get_json()
+    if not isinstance(jsonData, dict):
+        return jsonify({"status": "Settings must be a JSON object"}), 400
+
+    jsonData.pop("target_port", None) #used to use this field, but now its obsolete
+    camName = jsonData.get("camera_name")
+    if not __valid_camera_name(camName):
+        return jsonify({"status": "Invalid camera_name"}), 400
+
+    with open(SETTINGS_FORMAT_PATH, "r", encoding="utf-8") as settings_file:
+        settings_format = json.load(settings_file)
+    if not __matches_settings_format(jsonData, settings_format):
+        return jsonify({"status": "Settings do not match the current settings format"}), 400
+
+    os.makedirs(config.CAM_SETTINGS_FOLDER, exist_ok=True)
+    settings_path = os.path.join(
+        config.CAM_SETTINGS_FOLDER,
+        f"{camName}Settings.json",
+    )
+    with open(settings_path, "w", encoding="utf-8") as settings_file:
+        json.dump(jsonData, settings_file, indent=2)
     return jsonify({"status": "success"}), 200
+
+@result_view_blueprint.route('/camera-settings', methods=['POST'])
+@camera_api_key_required
+def __send_camera_settings():
+    return __write_camera_settings()
 
 
 @result_view_blueprint.route('/all-dates', methods=['GET'])
@@ -86,13 +268,15 @@ def __all_dates():
     else:
         directory = os.path.join(config.result_directory_for_camera(camera_name))
 
-    print(os.path.abspath(config.result_directory_for_camera(camera_name)))
+    if not os.path.isdir(directory):
+        return jsonify([]), 204
+
     files = os.listdir(directory)
     files.sort(reverse=True)
     result = []
     for file in files:
-        print("file"+ file)
-        result.append(file[:file.index('.')])
+        if '.' in file:
+            result.append(file[:file.index('.')])
     return jsonify(result), 200
 
 @result_view_blueprint.route('/daily', methods=['GET'])
@@ -188,7 +372,14 @@ def __images():
         if f.startswith(date_prefix) and os.path.isfile(os.path.join(directory, f))
     ]
 
-    image_urls = [f"/images/{fname}" for fname in image_files]
+    image_urls = [
+        url_for(
+            "result_view_blueprint.__serve_image",
+            filename=fname,
+            selectedCamera=camera_name,
+        ).removeprefix(request.script_root).lstrip("/")
+        for fname in image_files
+    ]
 
     return jsonify({"images": image_urls}), 200
 
@@ -206,6 +397,8 @@ def __serve_image(filename):
     """
 
     camera_name = request.args.get('selectedCamera',type=str)
+    if not __valid_camera_name(camera_name):
+        return jsonify({"status": "Invalid selectedCamera"}), 400
 
     return send_from_directory(config.img_upload_folder_for_camera(camera_name), filename)
 
@@ -340,134 +533,3 @@ def __download_results_zip():
         as_attachment=True,
         mimetype='application/zip'
     )
-
-CONFIG_JSON_PATH = os.path.join(os.path.dirname(__file__), 'admin_config.json')
-
-
-def load_admin_config():
-    """
-    Loads the admin configuration from the JSON file.
-
-    Returns:
-        dict: Dictionary containing the admin configuration.
-    """
-    if os.path.exists(CONFIG_JSON_PATH):
-        with open(CONFIG_JSON_PATH, 'r') as f:
-            return json.load(f)
-    return {}
-
-def save_admin_config(data):
-    """
-    Saves the provided admin configuration to the JSON file.
-
-    Args:
-        data (dict): Dictionary with configuration keys and values to save.
-
-    Returns:
-        None
-    """
-    with open(CONFIG_JSON_PATH, 'w') as f:
-        json.dump(data, f, indent=2)
-
-@result_view_blueprint.route('/admin', methods=['GET'])
-def __admin_panel():
-    """
-    Renders the admin panel HTML with editable configuration parameters.
-
-    Returns:
-        str: HTML content of the admin panel page with form inputs pre-filled
-             with current configuration values.
-    """
-    print(config.get("NUM_OF_IMAGES_BEING_AVERAGED_TEST"))
-    config_data = load_admin_config()
-    html = '''
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <title>Admin Panel</title>
-        <style>
-            body { font-family: sans-serif; margin: 30px; }
-            input, button { padding: 8px; margin: 5px; }
-        </style>
-    </head>
-    <body>
-        <h1>Admin Panel</h1>
-        <form id="configForm">
-            %s
-            <button type="submit">Save</button>
-        </form>
-        <p id="status"></p>
-        <script>
-            const form = document.getElementById('configForm');
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const formData = new FormData(form);
-                const data = {};
-                for (const [key, val] of formData.entries()) {
-                    data[key] = val;
-                }
-                const res = await fetch('/admin/update-config', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                });
-                document.getElementById('status').innerText = res.ok ? "Saved!" : "Error";
-            });
-        </script>
-    </body>
-    </html>
-    '''
-    inputs = ''
-    for key, value in config_data.items():
-        inputs += f'<label>{key}: <input name="{key}" value="{value}"></label><br>'
-    return html % inputs
-
-    
-# AUTHORIZED_KEY = 'pszczola123'
-
-@result_view_blueprint.route('/admin/update-config', methods=['POST'])
-def __update_admin_config():
-    """
-    Updates admin configuration both in `admin_config.json` and the runtime config.
-
-    Request JSON:
-        {
-            "api_key": str,        # Required for authorization
-            "param1": value1,      # Arbitrary configuration parameters
-            "param2": value2,
-            ...
-        }
-
-    Returns:
-        Response: JSON with success message or error description.
-                  HTTP 200 on success, 401 on unauthorized, 500 on failure.
-    """
-    try:
-        new_data = request.json
-
-        # Check for valid API key
-        if new_data.get('api_key') != config.AUTHORIZED_KEY:
-            return jsonify({"error": "Unauthorized"}), 401
-
-        # Remove api_key from saved data
-        new_data.pop('api_key', None)
-
-        # Save to admin_config.json
-        save_admin_config(new_data)
-
-        # Also update config.json via config.set
-        for key, val in new_data.items():
-            # Try parsing numbers if they look numeric
-            if isinstance(val, str) and val.isdigit():
-                val = int(val)
-            elif isinstance(val, str):
-                try:
-                    val = float(val)
-                except ValueError:
-                    pass
-            config.set(key, val)
-
-        return jsonify({"status": "success"}), 200
-
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500

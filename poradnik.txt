@@ -115,5 +115,3 @@ http://cameraraspberry.servepics.com:8080/results/download?day=17&month=6&year=2
 
 Download current reference frame:
 http://cameraraspberry.servepics.com:8080/reference-frame/download
-
-API key for admin panel /admin : pszczola123

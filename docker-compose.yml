@@ -8,6 +8,24 @@ services:
       - "8080:8080"
     environment:
       - PYTHONUNBUFFERED=1
+      - BEE_SECRET_KEY=${BEE_SECRET_KEY}
+      - BEE_API_KEY=${BEE_API_KEY}
+      - BEE_ADMIN_USERNAME=${BEE_ADMIN_USERNAME}
+      - BEE_ADMIN_PASSWORD=${BEE_ADMIN_PASSWORD}
+      - BEE_USERS_PATH=/app/data/users.json
     volumes:
-      - .:/app # Optional: Mount current dir (useful in development)
+      - bee_received_images:/app/ServerApplication/AnalyzerApplication/Data/received_images
+      - bee_results:/app/ServerApplication/results
+      - bee_reference_frames:/app/ServerApplication/AnalyzerApplication/Data/reference_frame
+      - bee_cam_data:/app/ServerApplication/CamsData
+      - bee_user_data:/app/data
+      - bee_logs:/app/ServerApplication/logs
     restart: unless-stopped
+
+volumes:
+  bee_received_images:
+  bee_results:
+  bee_reference_frames:
+  bee_cam_data:
+  bee_user_data:
+  bee_logs:

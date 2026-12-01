@@ -2,12 +2,14 @@ from flask import request, Blueprint
 import os
 
 from ServerApplication import config
+from ServerApplication.Api.camera_auth import camera_api_key_required
 
 os.makedirs(config.IMG_UPLOAD_FOLDER, exist_ok=True)
 
 receive_images_blueprint = Blueprint('receive_images', __name__)
 
 @receive_images_blueprint.route('/receive-image', methods=['POST'])
+@camera_api_key_required
 def receive_image():
     """
     Receives an image file from a POST request and saves it to the configured upload folder.
@@ -32,4 +34,3 @@ def receive_image():
     
     
     return {"status": "success", "message": f"Image saved to {save_path}", "camera_name" : camera_name}
-

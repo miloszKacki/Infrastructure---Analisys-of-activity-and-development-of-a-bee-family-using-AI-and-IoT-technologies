@@ -14,7 +14,6 @@ from PIL import Image
 class PhotoRepository:
     img_source_url = config.IMG_UPLOAD_FOLDER
     reference_frame_path = config.REFERENCE_FRAME_PATH
-    stored_images: list[np.ndarray] = []
 
     def __init__(self,camera_name=None):
         """
@@ -25,6 +24,7 @@ class PhotoRepository:
             self.img_source_url = config.img_upload_folder_for_camera(camera_name)
             self.reference_frame_path = config.reference_frame_path_for_camera(camera_name)
 
+        self.stored_images: list[np.ndarray] = []
         self.last_newest_image_path = ''
         sorted_images_paths = sorted(glob.glob(os.path.join(self.img_source_url, "*.*")),
                              key=os.path.getmtime,
@@ -33,7 +33,10 @@ class PhotoRepository:
             try:
                 with Image.open(img_path) as openedIm:
                     img = openedIm.convert("RGB")
-                    self.stored_images.append(np.array(img, dtype=np.float32))
+                    image_array = np.array(img, dtype=np.float32)
+                    if self.stored_images and image_array.shape != self.stored_images[0].shape:
+                        continue
+                    self.stored_images.append(image_array)
             except:
                 continue
         return
@@ -94,16 +97,17 @@ class PhotoRepository:
         Args:
             new_image (PIL.Image.Image): The new image to include in the reference frame calculation.
         """
+        if self.stored_images:
+            target_shape = self.stored_images[0].shape
+            target_size = (target_shape[1], target_shape[0])
+            if new_image.size != target_size:
+                new_image = new_image.resize(target_size, Image.Resampling.LANCZOS)
+
         new_image_array = np.array(new_image, dtype=np.float32)
 
         # add new image to stored images (replacing oldest if needed)
-        try:
-            while len(self.stored_images) >= config.get("NUM_OF_IMAGES_BEING_AVERAGED_TEST"):
-                self.stored_images.pop(0)
-        except Exception as e:
-            print(f"{e}")
-            while len(self.stored_images) >= config.NUM_OF_IMAGES_BEING_AVERAGED:
-                self.stored_images.pop(0)
+        while len(self.stored_images) >= config.NUM_OF_IMAGES_BEING_AVERAGED_TEST:
+            self.stored_images.pop(0)
         self.stored_images.append(new_image_array)
 
         avg_array = np.mean(self.stored_images, axis=0)

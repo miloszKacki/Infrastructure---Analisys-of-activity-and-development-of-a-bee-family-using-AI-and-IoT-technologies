@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Camera settings - Bees</title>
+        <link
+            rel="stylesheet"
+            href="result-static/css/style.css"
+        />
+    </head>
+    <body>
+        <header class="nav-bar">
+            <a class="nav-bar-brand" href="./">Bees</a>
+            <nav class="nav-bar-links" aria-label="Main navigation">
+                <a href="./">Activity</a>
+                <a href="settings" aria-current="page">Camera settings</a>
+                {% if session.get("is_admin") %}
+                    <a href="register">Register account</a>
+                {% endif %}
+                <form method="post" action="logout">
+                    <button type="submit">Log out</button>
+                </form>
+            </nav>
+        </header>
+
+        <main class="settings-container">
+            <h1>Camera settings</h1>
+            <p>Create settings for a camera or load and update its existing server settings.</p>
+            <form id="settings-form" class="settings-form">
+                <div id="settings-fields" class="settings-fields"></div>
+                <div class="settings-actions">
+                    <button id="load-settings" type="button">Load saved settings</button>
+                    <button id="save-settings" type="submit" disabled>Save settings</button>
+                </div>
+                <div id="settings-status" class="settings-status" role="status" aria-live="polite">Loading settings format...</div>
+            </form>
+        </main>
+        <script src="result-static/js/settings.js"></script>
+    </body>
+</html>

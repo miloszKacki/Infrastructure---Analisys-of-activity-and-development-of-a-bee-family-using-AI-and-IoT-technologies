@@ -1,0 +1,17 @@
+[Unit]
+Description=Run at startup
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 {{INSTALL_DIRECTORY}}/raspberry.py
+WorkingDirectory={{INSTALL_DIRECTORY}}
+Restart=always
+RestartSec=5
+User={{USER}}
+StandardOutput=journal
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

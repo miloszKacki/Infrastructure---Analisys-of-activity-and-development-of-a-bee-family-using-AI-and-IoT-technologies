@@ -1,0 +1,1 @@
+{"target_ip": "", "camera_name": "", "next_photo_delay": 30, "image_cleanup_rate": 4, "max_image_count": 1000, "image_folder": "captured_images", "image_resolution": [1280, 720]}

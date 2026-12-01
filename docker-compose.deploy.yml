@@ -1,13 +1,22 @@
 services:
   server:
-    image: arivaldi/bees:latest
+    image: miloszkacki/pi-see-bee-server:latest
     container_name: bee-python-server
     ports:
       - "8080:8080"
     environment:
-      - ROOT_PASSWORD=
+      - BEE_SECRET_KEY=${BEE_SECRET_KEY}
+      - BEE_API_KEY=${BEE_API_KEY}
+      - BEE_ADMIN_USERNAME=${BEE_ADMIN_USERNAME}
+      - BEE_ADMIN_PASSWORD=${BEE_ADMIN_PASSWORD}
+      - BEE_USERS_PATH=/app/data/users.json
     volumes:
-      - bees_193237_app_data:/app
+      - bee_received_images:/app/ServerApplication/AnalyzerApplication/Data/received_images
+      - bee_results:/app/ServerApplication/results
+      - bee_reference_frames:/app/ServerApplication/AnalyzerApplication/Data/reference_frame
+      - bee_cam_data:/app/ServerApplication/CamsData
+      - bee_user_data:/app/data
+      - bee_logs:/app/ServerApplication/logs
     restart: always
 
   watchtower:
@@ -21,4 +30,9 @@ services:
     restart: unless-stopped
 
 volumes:
-  bees_193237_app_data:
+  bee_received_images:
+  bee_results:
+  bee_reference_frames:
+  bee_cam_data:
+  bee_user_data:
+  bee_logs:

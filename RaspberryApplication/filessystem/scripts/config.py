@@ -1,5 +1,5 @@
 TARGET_IP = "" #"kask.eti.pg.edu.pl/pi-see-bee-server"
-TARGET_PORT = "" #if different than empty, should contain ":" prefix
+TARGET_PORT = "" #propably should be left empty. If different than empty, should contain ":" prefix
 CAMERA_NAME = "PiCam1"
 
 NEXT_PHOTO_DELAY_S = 30          # Time between each capture (in seconds)
