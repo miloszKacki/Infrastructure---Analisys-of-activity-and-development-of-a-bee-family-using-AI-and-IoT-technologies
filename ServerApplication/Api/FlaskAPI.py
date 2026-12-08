@@ -20,8 +20,7 @@ from ServerApplication.Api.camera_auth import camera_api_key_required
 from ServerApplication.Api.auth import authenticate, create_user, username_exists
 
 SETTINGS_FORMAT_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(__file__)),
-    'CamsData',
+    os.path.dirname(__file__),
     'settingsFormat.json',
 )
 
